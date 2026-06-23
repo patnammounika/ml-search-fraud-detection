@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    command: python api/app.py
+    ports:
+      - "5000:5000"
+    environment:
+      - ES_HOST=http://elasticsearch:9200
+      - SCYLLA_HOSTS=scylla
+      - MYSQL_URL=mysql+pymysql://fraud_user:fraud_pass@mysql:3306/fraud_detection
+    volumes:
+      - .:/app
+    depends_on:
+      - elasticsearch
+      - scylla
+      - mysql
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+
+  scylla:
+    image: scylladb/scylla:5.4
+    ports:
+      - "9042:9042"
+    command: --smp 1 --memory 1G --overprovisioned 1
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=fraud_detection
+      - MYSQL_USER=fraud_user
+      - MYSQL_PASSWORD=fraud_pass
+    ports:
+      - "3306:3306"

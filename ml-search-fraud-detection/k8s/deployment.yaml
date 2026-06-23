@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-search-api
+  labels:
+    app: fraud-search-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fraud-search-api
+  template:
+    metadata:
+      labels:
+        app: fraud-search-api
+    spec:
+      containers:
+        - name: fraud-search-api
+          image: your-dockerhub-username/fraud-search-api:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: ES_HOST
+              value: "http://elasticsearch-service:9200"
+            - name: SCYLLA_HOSTS
+              value: "scylla-service"
+            - name: MYSQL_URL
+              valueFrom:
+                secretKeyRef:
+                  name: fraud-search-secrets
+                  key: mysql-url
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
